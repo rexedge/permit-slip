@@ -1,0 +1,353 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/rexedge/permit-slip/main/schema/slip.schema.json",
+  "title": "permit-slip slip file, version 1",
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "version": {
+      "type": "number",
+      "const": 1
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1
+    },
+    "description": {
+      "type": "string"
+    },
+    "expires": {
+      "description": "After this date or time every call is denied. A date means the end of that day, UTC.",
+      "anyOf": [
+        {
+          "type": "string",
+          "format": "date",
+          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+        },
+        {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+        }
+      ]
+    },
+    "default": {
+      "default": "deny",
+      "description": "What happens to a tool no rule names. There is no default allow.",
+      "type": "string",
+      "enum": [
+        "deny",
+        "ask"
+      ]
+    },
+    "budgets": {
+      "default": [],
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Name the rules use to refer to this budget."
+          },
+          "currency": {
+            "type": "string",
+            "pattern": "^[A-Z]{3}$",
+            "description": "ISO 4217 currency code, for example NGN, USD or EUR."
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "description": "Most that may be spent in one window, in minor units (kobo, cents)."
+          },
+          "window": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(\\d+)(s|m|h|d|w)$",
+                "description": "A length of time: a number and one of s, m, h, d, w. For example \"5m\" or \"1d\"."
+              },
+              {
+                "type": "string",
+                "const": "task"
+              }
+            ],
+            "description": "A rolling window such as \"1d\", or \"task\" for the life of one proxy run."
+          }
+        },
+        "required": [
+          "id",
+          "currency",
+          "limit",
+          "window"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "rules": {
+      "default": [],
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "tool": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "minItems": 1,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            ],
+            "description": "A tool name or glob (\"search_*\", \"*\"), or a list of them."
+          },
+          "allow": {
+            "default": true,
+            "description": "false blocks the tool and hides it from the agent.",
+            "type": "boolean"
+          },
+          "ask": {
+            "default": "never",
+            "description": "\"always\" holds every call for a human; \"irreversible\" holds calls whose undo is false.",
+            "type": "string",
+            "enum": [
+              "never",
+              "always",
+              "irreversible"
+            ]
+          },
+          "cost": {
+            "type": "object",
+            "properties": {
+              "amount": {
+                "type": "string",
+                "pattern": "^\\$(\\.[A-Za-z_][A-Za-z0-9_-]*|\\[\\d+\\])*$",
+                "description": "Where to read the amount in the call's arguments."
+              },
+              "currency": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^[A-Z]{3}$",
+                    "description": "ISO 4217 currency code, for example NGN, USD or EUR."
+                  },
+                  {
+                    "type": "string",
+                    "pattern": "^\\$(\\.[A-Za-z_][A-Za-z0-9_-]*|\\[\\d+\\])*$",
+                    "description": "A simple JSON path into the call, like \"$.amount\". Undo arguments may also use \"$.result.id\"."
+                  }
+                ],
+                "description": "A fixed currency code, or a path to read it from the arguments."
+              },
+              "unit": {
+                "default": "minor",
+                "description": "\"major\" if the tool takes naira or dollars, \"minor\" if it takes kobo or cents.",
+                "type": "string",
+                "enum": [
+                  "major",
+                  "minor"
+                ]
+              }
+            },
+            "required": [
+              "amount",
+              "currency"
+            ],
+            "additionalProperties": false
+          },
+          "budget": {
+            "description": "Budget id or ids this rule's cost counts against.",
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "minItems": 1,
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            ]
+          },
+          "max_per_call": {
+            "description": "Most one call may cost, in minor units of the cost's currency.",
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "over_budget": {
+            "default": "deny",
+            "description": "What happens when a call would go past max_per_call or a budget.",
+            "type": "string",
+            "enum": [
+              "ask",
+              "deny"
+            ]
+          },
+          "undo": {
+            "anyOf": [
+              {
+                "type": "boolean",
+                "const": false,
+                "description": "This tool cannot be reversed."
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "tool": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "The tool that reverses this one."
+                  },
+                  "args": {
+                    "default": {},
+                    "description": "Arguments for the undo tool. String values starting with \"$.\" are read from the original call, \"$.result.\" from its result.",
+                    "type": "object",
+                    "propertyNames": {
+                      "type": "string"
+                    },
+                    "additionalProperties": {}
+                  }
+                },
+                "required": [
+                  "tool"
+                ],
+                "additionalProperties": false
+              }
+            ]
+          },
+          "note": {
+            "description": "Shown to the approver next to the request.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "tool"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "approvers": {
+      "default": [
+        {
+          "type": "web",
+          "port": 7788,
+          "host": "127.0.0.1"
+        },
+        {
+          "type": "cli"
+        }
+      ],
+      "type": "array",
+      "items": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "web"
+              },
+              "port": {
+                "default": 7788,
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 65535
+              },
+              "host": {
+                "default": "127.0.0.1",
+                "type": "string",
+                "enum": [
+                  "127.0.0.1",
+                  "localhost",
+                  "::1"
+                ]
+              }
+            },
+            "required": [
+              "type"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "webhook"
+              },
+              "url": {
+                "type": "string",
+                "format": "uri"
+              },
+              "secret_env": {
+                "default": "PERMIT_SLIP_WEBHOOK_SECRET",
+                "description": "Name of the environment variable holding the shared HMAC secret.",
+                "type": "string",
+                "pattern": "^[A-Z_][A-Z0-9_]*$"
+              }
+            },
+            "required": [
+              "type",
+              "url"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "cli"
+              }
+            },
+            "required": [
+              "type"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      }
+    },
+    "approval_timeout": {
+      "default": "5m",
+      "description": "No answer within this time means no.",
+      "type": "string",
+      "pattern": "^(\\d+)(s|m|h|d|w)$"
+    },
+    "approval_mode": {
+      "default": "wait",
+      "description": "\"wait\" holds the call open until a human answers. \"retry\" answers at once with where to approve, and lets the same call through when the agent tries it again after a yes.",
+      "type": "string",
+      "enum": [
+        "wait",
+        "retry"
+      ]
+    },
+    "redact": {
+      "default": [],
+      "description": "Argument keys to never store in the log, at any depth. Common secret keys are always redacted.",
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    }
+  },
+  "required": [
+    "version",
+    "name"
+  ],
+  "additionalProperties": false
+}

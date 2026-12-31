@@ -1,0 +1,74 @@
+{
+  "name": "permit-slip",
+  "version": "0.1.0-dev.0",
+  "description": "An open source permission slip for AI agents: spending limits, human approvals, a tamper-evident log and recorded undo plans, in front of any MCP server.",
+  "license": "Apache-2.0",
+  "author": "Rex Edge",
+  "homepage": "https://github.com/rexedge/permit-slip#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/rexedge/permit-slip.git"
+  },
+  "bugs": {
+    "url": "https://github.com/rexedge/permit-slip/issues"
+  },
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "ai-agents",
+    "permissions",
+    "approvals",
+    "budget",
+    "audit-log",
+    "proxy"
+  ],
+  "type": "module",
+  "bin": {
+    "permit-slip": "dist/cli.js"
+  },
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "schema",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=22.13"
+  },
+  "packageManager": "pnpm@10.28.0",
+  "scripts": {
+    "build": "tsup && node dist/cli.js schema > schema/slip.schema.json",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "demo": "node examples/demo-agent.mjs",
+    "changeset": "changeset"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.3",
+    "yaml": "2.9.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@changesets/cli": "3.2.0",
+    "@types/node": "^22.20.8",
+    "@vitest/coverage-v8": "5.1.2",
+    "tsup": "9.0.0",
+    "typescript": "6.0.3",
+    "vitest": "5.1.2"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "esbuild"
+    ]
+  }
+}

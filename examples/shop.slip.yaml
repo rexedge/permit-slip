@@ -1,0 +1,38 @@
+# The slip for the demo shop. Try changing a number and running the demo again.
+version: 1
+name: demo-shop
+description: A shop assistant that may search, take payments up to NGN 5,000 a day, and asks before deleting.
+expires: 2027-12-31
+default: deny            # export_customers isn't named, so the agent never sees it
+
+budgets:
+  - id: daily
+    currency: NGN
+    limit: 500000        # NGN 5,000 a day, in kobo
+    window: 1d
+
+rules:
+  - tool: search_products
+    allow: true
+
+  - tool: create_pay_link
+    cost: { amount: "$.amount", currency: NGN, unit: major }
+    budget: daily
+    max_per_call: 300000 # NGN 3,000 in one link
+    over_budget: ask     # past either limit, ask a human
+    undo: { tool: cancel_pay_link, args: { id: "$.result.id" } }
+    note: Payment links are paid by customers into the shop's account.
+
+  - tool: cancel_pay_link
+    allow: true
+    undo: false
+
+  - tool: delete_product
+    ask: always
+    undo: false
+
+approvers:
+  - type: web
+  - type: cli
+
+approval_timeout: 5m
